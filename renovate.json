@@ -98,7 +98,7 @@
     },
     {
       "description": "biome.json's $schema names the exact Biome release, kept current by customManagers:biomeVersions, so the mise pin and the schema move in one PR. Last, so it overrides the mise tools group.",
-      "matchPackageNames": ["biomejs/biome"],
+      "matchPackageNames": ["@biomejs/biome", "biomejs/biome"],
       "groupName": "Biome"
     }
   ]
