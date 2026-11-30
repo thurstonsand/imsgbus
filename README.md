@@ -35,20 +35,20 @@ Either frontend can run alone. `network.mcp.enabled: false` runs the bridge with
 
 Configure a `json` file writer under `logging` to keep a log worth querying. Each line that records something worth counting has an `event` field:
 
-| Event | Logged when | Fields |
-| --- | --- | --- |
-| `inbound` | an iMessage message, tapback, edit, unsend or group change heads to Beeper | `kind`, `from_me`, `lag_ms` since it happened |
-| `receipt` | a delivery or read from iMessage heads to Beeper | `type`, `from_me`, `lag_ms` |
-| `read_receipt` | Beeper reports you read a chat | `marked_read`: whether iMessage was told |
-| `chat_state` | a chat deleted in iMessage leaves Beeper, or one recovered comes back | `chat_guid`, `deleted` |
-| `chat_delete` | a chat deleted in Beeper is deleted in iMessage | `error` on failure |
-| `imsg_call` | imsg answers any request | `method`, `ok`, `duration_ms`, and `code` on failure; Beeper's `portal_id` or the MCP `tool` that asked |
-| `mcp_tool` | an agent's tool call finishes | `tool`, `ok`, `duration_ms`, `error` |
-| `unsupported` | a message with neither text nor files reaches Beeper as a placeholder | `guid`, and the iMessage `app` that made it |
-| `attachment_missing` | a file isn't downloaded to the Mac yet | `mime` |
-| `watch_restart` | a watch ended and starts again | `watch`, `error` |
-| `ghosts_refreshed` | Contacts was reapplied to the people in Beeper | `ghosts`, `changed` |
-| `heartbeat` | every 5 minutes | `chat_db_row` and `index_row`, `contacts`, `goroutines`, `heap_mb`, `uptime_s` |
+| Event                | Logged when                                                                | Fields                                                                                                  |
+| -------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `inbound`            | an iMessage message, tapback, edit, unsend or group change heads to Beeper | `kind`, `from_me`, `lag_ms` since it happened                                                           |
+| `receipt`            | a delivery or read from iMessage heads to Beeper                           | `type`, `from_me`, `lag_ms`                                                                             |
+| `read_receipt`       | Beeper reports you read a chat                                             | `marked_read`: whether iMessage was told                                                                |
+| `chat_state`         | a chat deleted in iMessage leaves Beeper, or one recovered comes back      | `chat_guid`, `deleted`                                                                                  |
+| `chat_delete`        | a chat deleted in Beeper is deleted in iMessage                            | `error` on failure                                                                                      |
+| `imsg_call`          | imsg answers any request                                                   | `method`, `ok`, `duration_ms`, and `code` on failure; Beeper's `portal_id` or the MCP `tool` that asked |
+| `mcp_tool`           | an agent's tool call finishes                                              | `tool`, `ok`, `duration_ms`, `error`                                                                    |
+| `unsupported`        | a message with neither text nor files reaches Beeper as a placeholder      | `guid`, and the iMessage `app` that made it                                                             |
+| `attachment_missing` | a file isn't downloaded to the Mac yet                                     | `mime`                                                                                                  |
+| `watch_restart`      | a watch ended and starts again                                             | `watch`, `error`                                                                                        |
+| `ghosts_refreshed`   | Contacts was reapplied to the people in Beeper                             | `ghosts`, `changed`                                                                                     |
+| `heartbeat`          | every 5 minutes                                                            | `chat_db_row` and `index_row`, `contacts`, `goroutines`, `heap_mb`, `uptime_s`                          |
 
 ## License
 
