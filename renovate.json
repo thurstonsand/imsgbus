@@ -2,6 +2,7 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": [
     "config:recommended",
+    "customManagers:biomeVersions",
     "helpers:pinGitHubActionDigests",
     ":configMigration",
     ":maintainLockFilesWeekly",
@@ -88,6 +89,17 @@
       "description": "mise lock writes .mise/locks for mise.renovate.lock, and Renovate's mise manager regenerates it when it bumps that file. The npm manager would also bump the sidecar's package.json on its own, out of step with its aube-lock.yaml and the digest in mise.renovate.lock",
       "matchFileNames": [".mise/locks/**"],
       "enabled": false
+    },
+    {
+      "description": "mise installs Biome from GitHub through aqua, whose registry reads its @biomejs/biome@X.Y.Z tags with a version_filter Renovate cannot see (Renovate's mise manager docs), so the version is extracted here.",
+      "matchDatasources": ["github-tags"],
+      "matchPackageNames": ["biomejs/biome"],
+      "extractVersion": "^@biomejs/biome@(?<version>.+)$"
+    },
+    {
+      "description": "biome.json's $schema names the exact Biome release, kept current by customManagers:biomeVersions, so the mise pin and the schema move in one PR. Last, so it overrides the mise tools group.",
+      "matchPackageNames": ["biomejs/biome"],
+      "groupName": "Biome"
     }
   ]
 }
