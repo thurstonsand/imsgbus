@@ -140,6 +140,9 @@ func TestPhoneFormatsMatch(t *testing.T) {
 			}
 		}
 	}
+	if got, ok := catalog.Name("৫৫৫০০০১১১১"); got != "Mara Quist" || !ok {
+		t.Errorf("Name(phone number in Bengali digits) = %q, %v; want Mara Quist", got, ok)
+	}
 	if got, ok := catalog.Name("mara@example.com"); got != "Mara Quist" || !ok {
 		t.Errorf("Name(lowercased email) = %q, %v; want Mara Quist", got, ok)
 	}

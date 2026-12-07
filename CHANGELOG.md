@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- Phone numbers written with decimal digits such as Bengali digits now match the same contacts as numbers written with ASCII digits.
+
 ## [0.3.0] - 2026-11-27
 
 ### Added
