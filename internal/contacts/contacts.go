@@ -18,7 +18,7 @@ import (
 
 	"github.com/fsnotify/fsnotify"
 	_ "github.com/mattn/go-sqlite3" // registers the "sqlite3" driver
-	"github.com/nyaruka/phonenumbers"
+	"github.com/nyaruka/phonenumbers/v2"
 	"github.com/rs/zerolog"
 	"golang.org/x/text/runes"
 	"golang.org/x/text/transform"
