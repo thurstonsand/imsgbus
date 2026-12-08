@@ -135,7 +135,8 @@ jobs:
           # brew audit reads casks from a tap, so audit the commit about to be pushed through one.
           brew tap thurstonsand/tap "$PWD"
           brew trust thurstonsand/tap
-          brew audit --strict --cask thurstonsand/tap/imsgbus
+          # Homebrew/brew#24911 makes a Linux audit of a macOS-only cask fetch a nonexistent arm64_macos index; audit for the Mac it targets.
+          brew audit --strict --os=tahoe --arch=arm --cask thurstonsand/tap/imsgbus
 
           git pull --rebase --quiet
           git push
