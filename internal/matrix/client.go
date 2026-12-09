@@ -376,9 +376,20 @@ func (c *Client) removeMovedTapback(ctx context.Context, evt core.Tapback) {
 }
 
 func (c *Client) handleReceipt(ctx context.Context, r core.Receipt) {
-	if r.Kind == core.Failed {
+	evtType := bridgev2.RemoteEventReadReceipt
+	switch r.Kind {
+	case core.Failed:
 		c.markFailed(ctx, r.ChatGUID, r.GUID)
 		return
+	case core.Recovered:
+		c.markStatus(ctx, r.ChatGUID, r.GUID, "Messages sent a message it had failed", &bridgev2.MessageStatus{
+			Status:    event.MessageStatusSuccess,
+			IsCertain: true,
+		})
+		return
+	case core.Delivered:
+		evtType = bridgev2.RemoteEventDeliveryReceipt
+	case core.Read:
 	}
 	sender := c.self()
 	if r.IsFromMe {
@@ -388,10 +399,6 @@ func (c *Client) handleReceipt(ctx context.Context, r core.Receipt) {
 			return
 		}
 		sender = bridgev2.EventSender{Sender: c.ghostID(other)}
-	}
-	evtType := bridgev2.RemoteEventReadReceipt
-	if r.Kind == core.Delivered {
-		evtType = bridgev2.RemoteEventDeliveryReceipt
 	}
 	zerolog.Ctx(ctx).Info().Str("event", "receipt").Str("chat_guid", r.ChatGUID).Str("guid", r.GUID).Stringer("type", evtType).Bool("from_me", r.IsFromMe).
 		Int64("lag_ms", time.Since(r.Time).Milliseconds()).Msg("Bridging receipt from iMessage")
@@ -422,30 +429,40 @@ func (c *Client) checkSent(ctx context.Context, chatGUID, guid string) {
 // markFailed shows a message Messages couldn't send as failed in Beeper, which marked it sent when
 // Messages took it.
 func (c *Client) markFailed(ctx context.Context, chatGUID, guid string) {
-	log := zerolog.Ctx(ctx).With().Str("event", "send_failed").Str("chat_guid", chatGUID).Str("guid", guid).Logger()
+	c.markStatus(ctx, chatGUID, guid, "Messages couldn't send a message", &bridgev2.MessageStatus{
+		Status:      event.MessageStatusFail,
+		ErrorReason: event.MessageStatusNetworkError,
+		Message:     "Messages on the Mac couldn't send this",
+		IsCertain:   true,
+	})
+}
+
+// markStatus sets the send status Beeper shows on every part of a message, saying what happened.
+func (c *Client) markStatus(ctx context.Context, chatGUID, guid, happened string, status *bridgev2.MessageStatus) {
+	log := zerolog.Ctx(ctx).With().Str("event", "send_status").Str("status", string(status.Status)).
+		Str("chat_guid", chatGUID).Str("guid", guid).Logger()
 	parts, err := c.login.Bridge.DB.Message.GetAllPartsByID(ctx, c.login.ID, networkid.MessageID(guid))
 	if err != nil {
-		log.Err(err).Msg("Failed to look up a message Messages couldn't send")
+		log.Err(err).Msg("Failed to look up a message to set its send status")
 		return
 	}
 	if len(parts) == 0 {
 		// A send from Beeper whose echo isn't saved yet; checkSent marks it once it is.
-		log.Info().Msg("Messages couldn't send a message the bridge hasn't saved yet")
+		log.Info().Msg(happened + ", before the bridge saved it")
 		return
 	}
 	portal, err := c.login.Bridge.GetExistingPortalByKey(ctx, parts[0].Room)
 	if err != nil || portal == nil || portal.MXID == "" {
-		log.Err(err).Msg("Failed to find the room of a message Messages couldn't send")
+		log.Err(err).Msg("Failed to find the room of a message to set its send status")
 		return
 	}
-	log.Warn().Msg("Messages couldn't send a message")
+	level := zerolog.InfoLevel
+	if status.Status == event.MessageStatusFail {
+		level = zerolog.WarnLevel
+	}
+	log.WithLevel(level).Msg(happened)
 	for _, part := range parts {
-		c.login.Bridge.Matrix.SendMessageStatus(ctx, &bridgev2.MessageStatus{
-			Status:      event.MessageStatusFail,
-			ErrorReason: event.MessageStatusNetworkError,
-			Message:     "Messages on the Mac couldn't send this",
-			IsCertain:   true,
-		}, &bridgev2.MessageStatusEventInfo{
+		c.login.Bridge.Matrix.SendMessageStatus(ctx, status, &bridgev2.MessageStatusEventInfo{
 			RoomID:        portal.MXID,
 			SourceEventID: part.MXID,
 			EventType:     event.EventMessage,

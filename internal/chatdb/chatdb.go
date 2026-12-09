@@ -26,6 +26,9 @@ const (
 	// Failed means Messages couldn't send your message, such as an SMS or RCS message the iPhone
 	// doesn't forward for this Mac. Messages takes the message first, so it already looks sent.
 	Failed
+	// Recovered means Messages sent your message after it had failed, such as when the iPhone
+	// confirms an SMS or RCS relay after Messages gave up waiting for it.
+	Recovered
 )
 
 // Change is a message's delivery, read or send state moving forward.
@@ -186,6 +189,11 @@ func (w *watch) update(id int64, was, now row) {
 	}
 	if now.isFromMe && !was.failed && now.failed {
 		w.report(Change{Kind: Failed, RowID: id, GUID: now.guid, ChatGUID: now.chatGUID, IsFromMe: true, Time: time.Now()})
+	}
+	// A delivery receipt clears a failure in Beeper too, and a bare recovery racing it would show
+	// the delivered message as only sent.
+	if now.isFromMe && was.failed && !now.failed && now.delivered == 0 {
+		w.report(Change{Kind: Recovered, RowID: id, GUID: now.guid, ChatGUID: now.chatGUID, IsFromMe: true, Time: time.Now()})
 	}
 	if !was.isRead && now.isRead {
 		at := time.Now()

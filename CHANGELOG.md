@@ -4,6 +4,7 @@
 
 ### Fixed
 
+- A message Messages marks failed and then sends after all shows as sent in Beeper again. Messages gives up on an SMS or RCS message when the iPhone doesn't confirm its relay within three minutes, and clears the failure when the confirmation comes late, but Beeper kept showing it as not delivered.
 - Phone numbers written with decimal digits such as Bengali digits now match the same contacts as numbers written with ASCII digits.
 
 ## [0.3.0] - 2026-11-27
