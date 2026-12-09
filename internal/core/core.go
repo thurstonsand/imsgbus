@@ -349,10 +349,12 @@ const (
 	Delivered = chatdb.Delivered
 	Read      = chatdb.Read
 	Failed    = chatdb.Failed
+	Recovered = chatdb.Recovered
 )
 
 // Receipt is a message's delivery or read: of your message by its recipient, or of an incoming
-// message by you on any device. A Failed one is your message that Messages couldn't send.
+// message by you on any device. A Failed one is your message that Messages couldn't send, and a
+// Recovered one is a failed message Messages sent after all.
 type Receipt struct {
 	Kind     ReceiptKind
 	RowID    int64

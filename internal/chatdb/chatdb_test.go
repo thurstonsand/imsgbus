@@ -62,6 +62,8 @@ func TestWatchReportsDeliveriesAndReadsOnce(t *testing.T) {
 	insert(t, db, 4, true, now.Add(-30*24*time.Hour), apple(now), 0) // too old to track
 	insert(t, db, 6, true, now.Add(-time.Minute), 0, 0)              // sent, fails below
 	insert(t, db, 7, false, now.Add(-time.Minute), 0, 0)             // received, error set below
+	insert(t, db, 8, true, now.Add(-time.Minute), 0, 0)              // sent, already failed
+	exec(t, db, `UPDATE message SET error = 4 WHERE ROWID = 8`)
 
 	changes := make(chan chatdb.Change, 16)
 	ctx, cancel := context.WithCancel(t.Context())
@@ -100,6 +102,25 @@ func TestWatchReportsDeliveriesAndReadsOnce(t *testing.T) {
 		if !got[key] {
 			t.Fatalf("got %v, want %v", got, want)
 		}
+	}
+	exec(t, db, `UPDATE message SET error = 0 WHERE ROWID IN (6, 7)`)
+	select {
+	case c := <-changes:
+		if c.GUID != "g6" || c.Kind != chatdb.Recovered {
+			t.Fatalf("unexpected %+v", c)
+		}
+	case <-time.After(10 * time.Second):
+		t.Fatal("recovery of g6 not reported")
+	}
+	// A failure cleared with its delivery is that delivery, not a recovery.
+	exec(t, db, `UPDATE message SET error = 0, date_delivered = ? WHERE ROWID = 8`, readAt)
+	select {
+	case c := <-changes:
+		if c.GUID != "g8" || c.Kind != chatdb.Delivered {
+			t.Fatalf("unexpected %+v", c)
+		}
+	case <-time.After(10 * time.Second):
+		t.Fatal("delivery of g8 not reported")
 	}
 	exec(t, db, `UPDATE message SET is_read = 1, date_read = ? WHERE ROWID = 10`, readAt)
 	exec(t, db, `UPDATE message SET is_read = 1 WHERE ROWID = 4`)
