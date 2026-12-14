@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-14
+
 ### Added
 
 - Beeper can start a chat with a phone number or email address that has none yet. Its room opens at once, and its first message starts an iMessage chat in Messages once Apple confirms the address is on iMessage. An address that isn't fails that first message with a note to text it from the phone first.
