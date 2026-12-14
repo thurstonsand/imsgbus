@@ -315,29 +315,32 @@ func (t *tools) sendMessage(ctx context.Context, _ *sdk.CallToolRequest, in send
 	if err != nil {
 		return nil, sendOut{}, err
 	}
+	var chatGUID string
+	out := sendOut{}
 	if to.chat.GUID == "" {
 		if in.ReplyTo != "" {
 			return nil, sendOut{}, errors.New("there is no chat to reply in yet")
 		}
-		_, guid, startErr := t.core.StartChat(ctx, to.address, in.Text)
-		if startErr != nil {
-			return nil, sendOut{}, startErr
+		if err = t.core.StartChat(ctx, to.address); err != nil {
+			return nil, sendOut{}, err
 		}
-		return nil, sendOut{SentTo: t.person(to.address), Address: to.address, MessageID: guid}, nil
+		out.SentTo, out.Address = t.person(to.address), to.address
+		chatGUID = to.address
+	} else {
+		pick := t.core.Target
+		if t.namesAddress(in.To) {
+			pick = t.core.AddressTarget
+		}
+		if chatGUID, err = pick(ctx, to.chat.GUID); err != nil {
+			return nil, sendOut{}, err
+		}
+		out.SentTo = t.chatLabel(to.chat)
 	}
-	pick := t.core.Target
-	if t.namesAddress(in.To) {
-		pick = t.core.AddressTarget
-	}
-	chatGUID, err := pick(ctx, to.chat.GUID)
-	if err != nil {
+	out.MessageID = core.NewMessageGUID()
+	if err := t.core.SendText(ctx, chatGUID, out.MessageID, in.Text, in.ReplyTo); err != nil {
 		return nil, sendOut{}, err
 	}
-	guid := core.NewMessageGUID()
-	if err := t.core.SendText(ctx, chatGUID, guid, in.Text, in.ReplyTo); err != nil {
-		return nil, sendOut{}, err
-	}
-	return nil, sendOut{SentTo: t.chatLabel(to.chat), MessageID: guid}, nil
+	return nil, out, nil
 }
 
 type tapbackIn struct {

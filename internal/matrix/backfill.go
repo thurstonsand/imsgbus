@@ -2,6 +2,7 @@ package matrix
 
 import (
 	"context"
+	"errors"
 	"slices"
 	"time"
 
@@ -27,7 +28,10 @@ func (c *Client) FetchMessages(ctx context.Context, params bridgev2.FetchMessage
 		before = params.AnchorMessage.Timestamp
 	}
 	messages, err := c.core.History(ctx, string(params.Portal.ID), after, before, params.Count)
-	if err != nil {
+	if errors.Is(err, core.ErrNoChat) {
+		// A room started from Beeper has no history until its first message.
+		return &bridgev2.FetchMessagesResponse{Forward: params.Forward}, nil
+	} else if err != nil {
 		return nil, err
 	}
 	resp := &bridgev2.FetchMessagesResponse{

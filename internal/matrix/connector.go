@@ -40,6 +40,12 @@ type UserLoginMetadata struct {
 	Cursor int64 `json:"cursor"`
 }
 
+// PortalMetadata keeps the address a chat started from Beeper was started at, until its first
+// message starts it in Messages: a contact's room can be started at any of their addresses.
+type PortalMetadata struct {
+	StartAddress string `json:"start_address,omitempty"`
+}
+
 // Connector serves this Mac's one Messages account as one login.
 type Connector struct {
 	Config Config
@@ -121,6 +127,7 @@ func (c *Connector) GetName() bridgev2.BridgeName {
 func (c *Connector) GetDBMetaTypes() database.MetaTypes {
 	return database.MetaTypes{
 		UserLogin: func() any { return &UserLoginMetadata{} },
+		Portal:    func() any { return &PortalMetadata{} },
 	}
 }
 
@@ -131,6 +138,14 @@ func (c *Connector) GetCapabilities() *bridgev2.NetworkGeneralCapabilities {
 			CheckInterval: 15 * time.Second,
 			NoEchoTimeout: echoWindow,
 			NoEchoMessage: "Messages hasn't recorded this message, so it may not have been sent",
+		},
+		Provisioning: bridgev2.ProvisioningCapabilities{
+			ResolveIdentifier: bridgev2.ResolveIdentifierCapabilities{
+				CreateDM:    true,
+				LookupPhone: true,
+				LookupEmail: true,
+				AnyPhone:    true,
+			},
 		},
 	}
 }

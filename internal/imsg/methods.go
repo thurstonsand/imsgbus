@@ -2,6 +2,7 @@ package imsg
 
 import (
 	"context"
+	"strings"
 	"time"
 )
 
@@ -116,15 +117,31 @@ func (c *Client) ChatsList(ctx context.Context, limit int, unreadOnly bool) ([]C
 	return result.Chats, err
 }
 
-// ChatsCreate starts a chat with the given addresses by sending it text, and returns the chat's
-// GUID and the message's.
-func (c *Client) ChatsCreate(ctx context.Context, addresses []string, text string) (chatGUID, messageGUID string, err error) {
+// ChatsCreate creates an iMessage chat with the given addresses, without sending anything. imsg
+// refuses an address that isn't on iMessage.
+func (c *Client) ChatsCreate(ctx context.Context, addresses []string) error {
+	return c.Call(ctx, "chats.create", map[string]any{"addresses": addresses}, nil)
+}
+
+// HandlesCheck asks Apple whether an address is on iMessage. Its IDS status is 1 when it is, 2 when
+// it isn't, and anything else when Apple couldn't say.
+func (c *Client) HandlesCheck(ctx context.Context, address string) (idStatus int, err error) {
 	var result struct {
-		ChatGUID    string `json:"chat_guid"`
-		MessageGUID string `json:"message_guid"`
+		IDStatus int `json:"id_status"`
 	}
-	err = c.Call(ctx, "chats.create", map[string]any{"addresses": addresses, "text": text}, &result)
-	return result.ChatGUID, result.MessageGUID, err
+	err = c.Call(ctx, "handles.check", map[string]any{"address": address}, &result)
+	return result.IDStatus, err
+}
+
+// withChat names a chat in a send's params by its GUID, or by its identifier, an address, which
+// also finds a chat chat.db has no row for yet.
+func withChat(chat string, params map[string]any) map[string]any {
+	key := "chat_guid"
+	if !strings.Contains(chat, ";") {
+		key = "chat_identifier"
+	}
+	params[key] = chat
+	return params
 }
 
 // MessagesAfter returns up to limit messages after a row, across all chats in row order, and the
@@ -206,7 +223,7 @@ func (c *Client) Typing(ctx context.Context, chatGUID string, typing bool) error
 // SendTracked sends text to a chat with a caller-chosen UUID, which imsg uses as the message GUID
 // in Apple's uppercase form. Its error is RetryUnsafe when Messages may have sent the text anyway.
 func (c *Client) SendTracked(ctx context.Context, chatGUID, attemptID, text, replyTo string) error {
-	params := map[string]any{"chat_guid": chatGUID, "text": text, "attempt_id": attemptID}
+	params := withChat(chatGUID, map[string]any{"text": text, "attempt_id": attemptID})
 	if replyTo != "" {
 		params["reply_to"] = replyTo
 	}
@@ -226,7 +243,7 @@ func (c *Client) ChatsDelete(ctx context.Context, chatGUID string) error {
 // SendAttachment sends a file to a chat, as a voice message when audio is set, and returns the
 // new message's GUID.
 func (c *Client) SendAttachment(ctx context.Context, chatGUID, path, replyTo string, audio bool) (string, error) {
-	params := map[string]any{"chat_guid": chatGUID, "file": path, "audio": audio}
+	params := withChat(chatGUID, map[string]any{"file": path, "audio": audio})
 	if replyTo != "" {
 		params["reply_to"] = replyTo
 	}

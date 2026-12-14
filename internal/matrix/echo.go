@@ -45,8 +45,15 @@ func (s *sends) echoOf(chatGUID, guid, text string, at time.Time) string {
 	if sent, ok := s.take(func(p sentText) bool { return strings.EqualFold(p.guid, guid) }); ok {
 		return sent.guid
 	}
-	sent, _ := s.take(func(p sentText) bool { return p.chatGUID == chatGUID && p.text == text })
+	sent, _ := s.take(func(p sentText) bool { return chatIdentifier(p.chatGUID) == chatIdentifier(chatGUID) && p.text == text })
 	return sent.guid
+}
+
+// chatIdentifier is a chat's GUID without its service prefix, which chat.db and Messages' registry
+// can write differently ("any;-;+1555…" and "iMessage;-;+1555…"). A first send to a new chat goes
+// to its address, which this keeps as it is.
+func chatIdentifier(chat string) string {
+	return chat[strings.LastIndex(chat, ";")+1:]
 }
 
 // take removes and returns the oldest pending send that matches.

@@ -14,3 +14,20 @@ func TestDisplayAddressWritesNumbersOut(t *testing.T) {
 		}
 	}
 }
+
+func TestStartAddressTakesNumbersAndEmails(t *testing.T) {
+	for identifier, want := range map[string]string{
+		"(770) 687-9014":      "+17706879014",
+		"+44 20 7183 8750":    "+442071838750",
+		" Dana.W@Example.com": "dana.w@example.com",
+	} {
+		if got, err := startAddress(identifier); err != nil || got != want {
+			t.Errorf("startAddress(%q) = %q, %v; want %q", identifier, got, err, want)
+		}
+	}
+	for _, identifier := range []string{"Dana", "97790", "@", "dana@", "Dana <dana@example.com>"} {
+		if got, err := startAddress(identifier); err == nil {
+			t.Errorf("startAddress(%q) = %q; want an error", identifier, got)
+		}
+	}
+}

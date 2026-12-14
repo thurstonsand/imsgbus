@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"net/mail"
 	"strings"
 	"sync"
 	"time"
@@ -14,6 +15,7 @@ import (
 	"github.com/rs/zerolog"
 	"go.mau.fi/util/jsontime"
 	"go.mau.fi/util/variationselector"
+	"maunium.net/go/mautrix"
 	"maunium.net/go/mautrix/bridgev2"
 	"maunium.net/go/mautrix/bridgev2/database"
 	"maunium.net/go/mautrix/bridgev2/networkid"
@@ -21,6 +23,7 @@ import (
 	"maunium.net/go/mautrix/bridgev2/status"
 	"maunium.net/go/mautrix/event"
 
+	"github.com/thurstonsand/imsgbus/internal/contacts"
 	"github.com/thurstonsand/imsgbus/internal/core"
 )
 
@@ -57,6 +60,7 @@ var (
 	_ bridgev2.RedactionHandlingNetworkAPI   = (*Client)(nil)
 	_ bridgev2.BackfillingNetworkAPI         = (*Client)(nil)
 	_ bridgev2.DeleteChatHandlingNetworkAPI  = (*Client)(nil)
+	_ bridgev2.IdentifierResolvingNetworkAPI = (*Client)(nil)
 )
 
 const watchRetryDelay = 5 * time.Second
@@ -524,6 +528,58 @@ func (c *Client) self() bridgev2.EventSender {
 	return bridgev2.EventSender{IsFromMe: true, SenderLogin: c.login.ID, Sender: networkid.UserID(c.login.RemoteName)}
 }
 
+// ResolveIdentifier finds the person at a phone number or email address, and with createChat, the
+// room of their conversation, which has no chat in Messages until its first message.
+func (c *Client) ResolveIdentifier(ctx context.Context, identifier string, createChat bool) (*bridgev2.ResolveIdentifierResponse, error) {
+	address, err := startAddress(identifier)
+	if err != nil {
+		return nil, err
+	}
+	ghost, err := c.login.Bridge.GetGhostByID(ctx, c.ghostID(address))
+	if err != nil {
+		return nil, err
+	}
+	resp := &bridgev2.ResolveIdentifierResponse{Ghost: ghost, UserID: ghost.ID, UserInfo: userInfo(c.core, ghost)}
+	if !createChat {
+		return resp, nil
+	}
+	portal, err := c.login.Bridge.GetPortalByKey(ctx, c.portalKey("any;-;"+address))
+	if err != nil {
+		return nil, err
+	}
+	meta, ok := portal.Metadata.(*PortalMetadata)
+	if !ok {
+		return nil, fmt.Errorf("portal %s has metadata of type %T", portal.ID, portal.Metadata)
+	}
+	meta.StartAddress = address
+	if err = portal.Save(ctx); err != nil {
+		return nil, err
+	}
+	resp.Chat = &bridgev2.CreateChatResponse{
+		PortalKey:  portal.PortalKey,
+		Portal:     portal,
+		PortalInfo: c.chatInfo(core.Chat{Participants: []string{address}}),
+	}
+	return resp, nil
+}
+
+// startAddress is the address a chat can start at, as Messages writes it: a phone number in E.164
+// or an email address.
+func startAddress(identifier string) (string, error) {
+	identifier = strings.TrimSpace(identifier)
+	if strings.Contains(identifier, "@") {
+		if parsed, err := mail.ParseAddress(identifier); err != nil || parsed.Address != identifier {
+			return "", bridgev2.RespError(mautrix.MInvalidParam.WithMessage("%q is not an email address", identifier))
+		}
+		return contacts.Normalize(identifier), nil
+	}
+	number, err := phonenumbers.Parse(identifier, "US")
+	if err != nil || !phonenumbers.IsValidNumber(number) {
+		return "", bridgev2.RespError(mautrix.MInvalidParam.WithMessage("%q is neither a phone number nor an email address", identifier))
+	}
+	return phonenumbers.Format(number, phonenumbers.E164), nil
+}
+
 func (c *Client) IsLoggedIn() bool { return true }
 
 func (c *Client) LogoutRemote(context.Context) {}
@@ -536,11 +592,14 @@ func (c *Client) IsThisUser(_ context.Context, userID networkid.UserID) bool {
 // priority while Messages' filter has that chat out of the conversation list.
 func (c *Client) GetChatInfo(ctx context.Context, portal *bridgev2.Portal) (*bridgev2.ChatInfo, error) {
 	conversation, err := c.core.Conversation(ctx, string(portal.ID))
-	if err != nil {
+	if errors.Is(err, core.ErrNoChat) || err == nil && len(conversation.Chats) == 0 {
+		// A chat started from Beeper has no chat in Messages until its first message.
+		if portal.RoomType == database.RoomTypeDM && portal.OtherUserID != "" {
+			return c.chatInfo(core.Chat{Participants: []string{string(portal.OtherUserID)}}), nil
+		}
+		return nil, fmt.Errorf("conversation %s: %w", portal.ID, core.ErrNoChat)
+	} else if err != nil {
 		return nil, err
-	}
-	if len(conversation.Chats) == 0 {
-		return nil, fmt.Errorf("conversation %s has no chat left in Messages", portal.ID)
 	}
 	info, err := c.core.Chat(ctx, conversation.Chats[0])
 	if err != nil {
