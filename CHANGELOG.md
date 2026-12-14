@@ -2,9 +2,14 @@
 
 ## [Unreleased]
 
+### Added
+
+- Beeper can start a chat with a phone number or email address that has none yet. Its room opens at once, and its first message starts an iMessage chat in Messages once Apple confirms the address is on iMessage. An address that isn't fails that first message with a note to text it from the phone first.
+
 ### Changed
 
 - imsgbus needs imsg 0.22.0 or later. It tells a change to a group from a message by the kind of row imsg now reports, instead of by its having neither text nor files.
+- The MCP server's `send_message` starts a new chat the same way. It had failed for anyone imsg hadn't seen before.
 
 ### Fixed
 

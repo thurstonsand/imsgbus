@@ -19,7 +19,7 @@ import (
 )
 
 func (c *Client) HandleMatrixMessage(ctx context.Context, msg *bridgev2.MatrixMessage) (*bridgev2.MatrixMessageResponse, error) {
-	chatGUID, err := c.core.Target(ctx, string(msg.Portal.ID))
+	chatGUID, err := c.target(ctx, msg.Portal)
 	if err != nil {
 		return nil, err
 	}
@@ -43,6 +43,28 @@ func (c *Client) HandleMatrixMessage(ctx context.Context, msg *bridgev2.MatrixMe
 	default:
 		return nil, bridgev2.ErrUnsupportedMessageType
 	}
+}
+
+// target is the chat a conversation's sends go to. A one-on-one conversation with no chat in
+// Messages starts one, at the address Beeper started it at or else its other side's, and sends go
+// to that address; see core.StartChat.
+func (c *Client) target(ctx context.Context, portal *bridgev2.Portal) (string, error) {
+	chat, err := c.core.Target(ctx, string(portal.ID))
+	if !errors.Is(err, core.ErrNoChat) || portal.RoomType != database.RoomTypeDM || portal.OtherUserID == "" {
+		return chat, err
+	}
+	meta, ok := portal.Metadata.(*PortalMetadata)
+	if !ok {
+		return "", fmt.Errorf("portal %s has metadata of type %T", portal.ID, portal.Metadata)
+	}
+	address := meta.StartAddress
+	if address == "" {
+		address = string(portal.OtherUserID)
+	}
+	err = c.core.StartChat(ctx, address)
+	zerolog.Ctx(ctx).Info().Str("event", "chat_start").Str("address", address).Err(err).
+		Msg("Started a chat in Messages for a first message from Beeper")
+	return address, err
 }
 
 // sendText sends a Matrix text and leaves it pending until Messages' row for it comes back, which
@@ -128,7 +150,10 @@ func (c *Client) HandleMatrixReadReceipt(ctx context.Context, receipt *bridgev2.
 
 func (c *Client) HandleMatrixTyping(ctx context.Context, typing *bridgev2.MatrixTyping) error {
 	chatGUID, err := c.core.Target(ctx, string(typing.Portal.ID))
-	if err != nil {
+	if errors.Is(err, core.ErrNoChat) {
+		// A room started from Beeper has no chat to type in until its first message.
+		return nil
+	} else if err != nil {
 		return err
 	}
 	return c.core.SetTyping(ctx, chatGUID, typing.IsTyping)
@@ -204,5 +229,9 @@ func (c *Client) HandleMatrixDeleteChat(ctx context.Context, msg *bridgev2.Matri
 		c.lock.Unlock()
 	}
 	zerolog.Ctx(ctx).Info().Str("event", "chat_delete").Str("chat_guid", guid).Err(err).Msg("Deleted chat from Beeper in iMessage")
+	if errors.Is(err, core.ErrNoChat) {
+		// A room started from Beeper and never sent in has nothing to delete in Messages.
+		return nil
+	}
 	return err
 }

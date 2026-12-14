@@ -506,6 +506,10 @@ func (s *Service) learn(c imsg.Chat) {
 // follows it.
 const contactConversation = "contact;"
 
+// ErrNoChat is a conversation with no chat in Messages: one not started yet, or whose every chat
+// was deleted.
+var ErrNoChat = errors.New("no chat in Messages")
+
 // ConversationID is the conversation a chat is part of, by the chat's GUID or a conversation's
 // ID. Messages shows someone in Contacts as one conversation, whichever of their addresses a
 // message came through. Anyone else is a conversation per address, across the chats Messages'
@@ -566,7 +570,7 @@ func (s *Service) Target(ctx context.Context, id string) (string, error) {
 func target(members []chatdb.Member, id string) (string, error) {
 	members = slices.DeleteFunc(members, func(m chatdb.Member) bool { return !m.Live })
 	if len(members) == 0 {
-		return "", fmt.Errorf("conversation %s has no chat left in Messages", id)
+		return "", fmt.Errorf("conversation %s: %w", id, ErrNoChat)
 	}
 	if i := slices.IndexFunc(members, func(m chatdb.Member) bool { return !Filtered(m.GUID) }); i >= 0 {
 		return members[i].GUID, nil
@@ -612,7 +616,7 @@ func (s *Service) chatsOf(ctx context.Context, id string, guids []string) ([]cha
 		return nil, err
 	}
 	if len(members) == 0 {
-		return nil, fmt.Errorf("no chat %s", id)
+		return nil, fmt.Errorf("conversation %s: %w", id, ErrNoChat)
 	}
 	s.lock.Lock()
 	defer s.lock.Unlock()
@@ -739,10 +743,21 @@ func (s *Service) MessageChat(ctx context.Context, guid string) (string, []chatd
 	return chatdb.MessageChat(ctx, s.chatDB, guid)
 }
 
-// StartChat starts a chat with one address by sending it text, and returns the chat's GUID and
-// the message's.
-func (s *Service) StartChat(ctx context.Context, address, text string) (chatGUID, messageGUID string, err error) {
-	return s.client.ChatsCreate(ctx, []string{address}, text)
+// StartChat starts an iMessage chat with one address for its first message, once Apple says the
+// address is on iMessage. The first message goes to the address, which names the chat whichever
+// service's prefix chat.db then writes its GUID under. Starting an SMS or RCS chat takes an
+// AppleScript send, which macOS refuses to imsg under imsgbus.
+func (s *Service) StartChat(ctx context.Context, address string) error {
+	status, err := s.client.HandlesCheck(ctx, address)
+	switch {
+	case err != nil:
+		return err
+	case status == 2:
+		return fmt.Errorf("%s isn't on iMessage, and only an iMessage chat can start here; text them from your phone first", address)
+	case status != 1:
+		return fmt.Errorf("apple couldn't say whether %s is on iMessage (IDS status %d); try again", address, status)
+	}
+	return s.client.ChatsCreate(ctx, []string{address})
 }
 
 // MarkRead marks every message in the conversation a chat is part of read.
