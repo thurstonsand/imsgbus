@@ -100,14 +100,14 @@ func fakeIMsg(scenario string) {
 					write(`{"jsonrpc":"2.0","method":"message","params":{"subscription":7,"message":` + m + `}}`)
 				}
 			case "groups":
-				// Group changes carry neither text nor files, and imsg names the user's own number,
-				// not as theirs, for one chat.db records without a sender.
+				// Group changes carry their item_type but neither text nor files, and imsg names the
+				// user's own number, not as theirs, for one chat.db records without a sender.
 				for _, m := range []string{
-					`{"id":1,"guid":"added","chat_guid":"c","sender":"+15550001111"}`,
-					`{"id":2,"guid":"renamed","chat_guid":"c","sender":"+15559999999"}`,
-					`{"id":3,"guid":"removed","chat_guid":"c","sender":"+15559999999"}`,
-					`{"id":4,"guid":"photo","chat_guid":"c","sender":"+15550001111","is_from_me":true}`,
-					`{"id":5,"guid":"blank","chat_guid":"c","sender":"+15550001111"}`,
+					`{"id":1,"guid":"added","chat_guid":"c","sender":"+15550001111","item_type":1}`,
+					`{"id":2,"guid":"renamed","chat_guid":"c","sender":"+15559999999","item_type":2,"group_title":"Fam"}`,
+					`{"id":3,"guid":"removed","chat_guid":"c","sender":"+15559999999","item_type":1}`,
+					`{"id":4,"guid":"photo","chat_guid":"c","sender":"+15550001111","is_from_me":true,"item_type":3}`,
+					`{"id":5,"guid":"blank","chat_guid":"c","sender":"+15550001111","item_type":0}`,
 				} {
 					write(`{"jsonrpc":"2.0","method":"message","params":{"subscription":7,"message":` + m + `}}`)
 				}

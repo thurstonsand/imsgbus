@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Changed
+
+- imsgbus needs imsg 0.22.0 or later. It tells a change to a group from a message by the kind of row imsg now reports, instead of by its having neither text nor files.
+
 ### Fixed
 
 - MCP tools accept whole numbers written as `3.0` or `1e2` for integer arguments such as `limit` and `index` again.

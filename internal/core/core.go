@@ -197,12 +197,12 @@ func (s *Service) Watch(ctx context.Context, sinceRowID int64, withFiles bool, h
 	})
 }
 
-// announce describes each message that records a change to a group, which imsg reports with
-// neither text nor files, from chat.db.
+// announce describes each message that records a change to a group from chat.db, which imsg
+// reports only the kind of row for.
 func (s *Service) announce(ctx context.Context, messages []Message) {
 	var guids []string
 	for _, m := range messages {
-		if m.Text == "" && len(m.Attachments) == 0 && m.App == "" {
+		if m.groupChange {
 			guids = append(guids, m.GUID)
 		}
 	}

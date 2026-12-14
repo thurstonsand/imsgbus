@@ -2,7 +2,7 @@
 
 One Mac's iMessage, served to [Beeper](https://www.beeper.com) as a self-hosted bridge and to coding agents as an MCP server.
 
-imsgbus drives Messages through [imsg](https://github.com/openclaw/imsg), so the Mac it runs on must be signed in to Messages and have imsg's IMCore bridge running (`imsg launch`).
+imsgbus drives Messages through [imsg](https://github.com/openclaw/imsg) 0.22.0 or later, so the Mac it runs on must be signed in to Messages and have imsg's IMCore bridge running (`imsg launch`).
 
 ## Status
 
