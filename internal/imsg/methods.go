@@ -43,6 +43,8 @@ type Message struct {
 	BalloonBundleID string `json:"balloon_bundle_id"`
 	// Type is "edited" or "unsent" for a mutation of an earlier row, empty for a new row.
 	Type string `json:"type"`
+	// ItemType is chat.db's kind of row: 0 for a message, 1 to 3 for a change to a group.
+	ItemType int `json:"item_type"`
 
 	IsReaction    bool   `json:"is_reaction"`
 	ReactionType  string `json:"reaction_type"`

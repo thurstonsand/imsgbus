@@ -30,6 +30,9 @@ type Message struct {
 	// Announcement is a change to a group, such as someone being added, that Text describes. It
 	// reads after the sender's name ("added Dana"), or stands alone when there is no sender.
 	Announcement bool
+
+	// groupChange is a row recording a change to a group, whose details only chat.db has.
+	groupChange bool
 }
 
 // Attachment is a file on a message. Path is empty when the file isn't on this Mac, such as one
@@ -172,6 +175,7 @@ func toMessage(m imsg.Message) Message {
 		ReplyTo:     m.ReplyToGUID,
 		Attachments: files,
 		App:         m.BalloonBundleID,
+		groupChange: m.ItemType >= 1 && m.ItemType <= 3,
 	}
 }
 

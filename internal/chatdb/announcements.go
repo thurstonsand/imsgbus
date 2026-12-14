@@ -29,7 +29,7 @@ const (
 )
 
 // Announcement is a message row that records a change to a group instead of content. imsg reports
-// such a row as a message with neither text nor files.
+// such a row's item_type but not who it added or removed, or whether anyone made the change.
 type Announcement struct {
 	Kind AnnouncementKind
 	// Actor is the handle that made the change, or empty when you did.
