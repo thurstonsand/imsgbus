@@ -60,7 +60,8 @@
     },
     {
       "matchManagers": ["gomod"],
-      "groupName": "Go modules"
+      "groupName": "Go modules",
+      "postUpdateOptions": ["gomodTidy"]
     },
     {
       "description": "imsgbus runs as an mxmain bridge, so a mautrix release can change the process it runs in: the config it upgrades, its database, and what bridgev2 expects of the connector. It lands on its own so its PR is reviewed against mautrix's changelog and the bridges mautrix updates alongside it",

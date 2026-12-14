@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- MCP tools accept whole numbers written as `3.0` or `1e2` for integer arguments such as `limit` and `index` again.
+
 ## [0.3.1] - 2026-12-09
 
 ### Fixed
