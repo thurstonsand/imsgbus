@@ -713,11 +713,6 @@ func (s *Service) Identity(handle string) string {
 	return address
 }
 
-// Contact is the one contact a handle belongs to.
-func (s *Service) Contact(handle string) (contacts.Contact, bool) {
-	return s.contacts.Lookup(handle)
-}
-
 // WatchContacts reloads Contacts whenever they change, then calls reloaded, until ctx ends.
 func (s *Service) WatchContacts(ctx context.Context, reloaded func()) error {
 	return s.contacts.Watch(ctx, *zerolog.Ctx(ctx), reloaded)
