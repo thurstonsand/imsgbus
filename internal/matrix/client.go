@@ -152,7 +152,9 @@ func (c *Client) syncChats(ctx context.Context) {
 	}
 }
 
-// bringIn creates a chat's portal if it has none, with its history, and refreshes its info.
+// bringIn creates a chat's portal if it has none, with its history, and refreshes its info. A room
+// that already exists backfills only after a merge: the watch delivers the rest, including the
+// first messages of a room started from Beeper, whose echoes a backfill would otherwise duplicate.
 func (c *Client) bringIn(chatGUID string, lastMessage time.Time) {
 	c.login.QueueRemoteEvent(&simplevent.ChatResync{
 		Type:            bridgev2.RemoteEventChatResync,
@@ -160,12 +162,12 @@ func (c *Client) bringIn(chatGUID string, lastMessage time.Time) {
 		CreatePortal:    true,
 		GetChatInfoFunc: c.GetChatInfo,
 		LatestMessageTS: lastMessage,
-		CheckNeedsBackfillFunc: func(_ context.Context, latest *database.Message) (bool, error) {
+		CheckNeedsBackfillFunc: func(context.Context, *database.Message) (bool, error) {
 			c.lock.Lock()
 			defer c.lock.Unlock()
 			refill := c.refill[chatGUID]
 			delete(c.refill, chatGUID)
-			return latest == nil || refill, nil
+			return refill, nil
 		},
 	})
 }
