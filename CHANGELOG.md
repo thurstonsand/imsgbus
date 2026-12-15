@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.4.3] - 2026-12-15
+
 ### Changed
 
 - Beeper shows a contact by the one address that stands for them, their phone number when they have one, instead of whichever of their email addresses sorted last.
