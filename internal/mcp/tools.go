@@ -321,10 +321,17 @@ func (t *tools) sendMessage(ctx context.Context, _ *sdk.CallToolRequest, in send
 		if in.ReplyTo != "" {
 			return nil, sendOut{}, errors.New("there is no chat to reply in yet")
 		}
-		if err = t.core.StartChat(ctx, to.address); err != nil {
+		var onIMessage bool
+		if onIMessage, err = t.core.StartChat(ctx, to.address); err != nil {
 			return nil, sendOut{}, err
 		}
 		out.SentTo, out.Address = t.person(to.address), to.address
+		if !onIMessage {
+			if out.MessageID, err = t.core.SendSMS(ctx, to.address, in.Text); err != nil {
+				return nil, sendOut{}, err
+			}
+			return nil, out, nil
+		}
 		chatGUID = to.address
 	} else {
 		pick := t.core.Target

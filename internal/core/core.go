@@ -743,21 +743,33 @@ func (s *Service) MessageChat(ctx context.Context, guid string) (string, []chatd
 	return chatdb.MessageChat(ctx, s.chatDB, guid)
 }
 
-// StartChat starts an iMessage chat with one address for its first message, once Apple says the
-// address is on iMessage. The first message goes to the address, which names the chat whichever
-// service's prefix chat.db then writes its GUID under. Starting an SMS or RCS chat takes an
-// AppleScript send, which macOS refuses to imsg under imsgbus.
-func (s *Service) StartChat(ctx context.Context, address string) error {
+// StartChat starts a chat with one address for its first message, as Messages does: an iMessage
+// chat when Apple says the address is on iMessage, and otherwise none, since the first message
+// to it by SendSMS starts its RCS or SMS chat. It reports which. The first message to a new
+// iMessage chat goes to the address, which names the chat whichever service's prefix chat.db then
+// writes its GUID under.
+func (s *Service) StartChat(ctx context.Context, address string) (onIMessage bool, err error) {
 	status, err := s.client.HandlesCheck(ctx, address)
 	switch {
 	case err != nil:
-		return err
+		return false, err
 	case status == 2:
-		return fmt.Errorf("%s isn't on iMessage, and only an iMessage chat can start here; text them from your phone first", address)
+		return false, nil
 	case status != 1:
-		return fmt.Errorf("apple couldn't say whether %s is on iMessage (IDS status %d); try again", address, status)
+		return false, fmt.Errorf("apple couldn't say whether %s is on iMessage (IDS status %d); try again", address, status)
 	}
-	return s.client.ChatsCreate(ctx, []string{address})
+	return true, s.client.ChatsCreate(ctx, []string{address})
+}
+
+// SendSMS sends text to an address not on iMessage as the first message of its chat: over RCS
+// when the recipient has it, and otherwise SMS, as Messages picks. It returns the message's GUID
+// if Messages recorded it in time.
+func (s *Service) SendSMS(ctx context.Context, address, text string) (string, error) {
+	guid, err := s.client.SendSMS(ctx, address, text)
+	if imsg.RetryUnsafe(err) {
+		return "", fmt.Errorf("%w: %w", ErrMaybeSent, err)
+	}
+	return guid, err
 }
 
 // MarkRead marks every message in the conversation a chat is part of read.

@@ -133,6 +133,18 @@ func (c *Client) HandlesCheck(ctx context.Context, address string) (idStatus int
 	return result.IDStatus, err
 }
 
+// SendSMS sends text to an address through Messages' SMS account, which sends it over RCS when
+// the recipient has it, and returns its GUID if Messages recorded it in time. imsg scripts
+// Messages for this, the one way to start a chat with someone not on iMessage, so the process
+// macOS holds responsible for imsg needs the Automation permission for Messages.
+func (c *Client) SendSMS(ctx context.Context, address, text string) (string, error) {
+	var result struct {
+		GUID string `json:"guid"`
+	}
+	err := c.Call(ctx, "send", map[string]any{"to": address, "text": text, "service": "sms"}, &result)
+	return result.GUID, err
+}
+
 // withChat names a chat in a send's params by its GUID, or by its identifier, an address, which
 // also finds a chat chat.db has no row for yet.
 func withChat(chat string, params map[string]any) map[string]any {
