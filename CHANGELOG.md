@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- A chat started from Beeper or the MCP server with someone not on iMessage starts by SMS, or RCS when the recipient has it, the way Messages does. Its first message is a text, not a file. imsg sends it by scripting Messages, so imsgbus now carries the Apple Events entitlement, and macOS asks once whether imsgbus may control Messages. macOS asks this of the process that launched imsgbus when a wrapper such as a mise shim starts it, so start imsgbus's own binary.
+
 ## [0.4.0] - 2026-12-14
 
 ### Added

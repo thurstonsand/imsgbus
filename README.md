@@ -25,6 +25,8 @@ imsgbus -c config.yaml
 
 Then send `login messages` to `@sh-imsgbusbot:beeper.local` in Beeper.
 
+Starting a chat with someone not on iMessage sends its first message by SMS or RCS, which imsg does by scripting Messages. macOS asks once whether imsgbus may control Messages, under Privacy & Security → Automation. It asks this of whatever process launched imsgbus, so start imsgbus's own binary, not a wrapper such as a mise shim: a wrapper without the Apple Events entitlement is refused without asking.
+
 ## MCP
 
 The same process serves MCP over Streamable HTTP at `network.mcp.listen`. Clients send `Authorization: Bearer <network.mcp.token>`; the token is generated on first start. imsgbus needs Full Disk Access for chat.db and the AddressBook stores.

@@ -19,7 +19,7 @@ import (
 )
 
 func (c *Client) HandleMatrixMessage(ctx context.Context, msg *bridgev2.MatrixMessage) (*bridgev2.MatrixMessageResponse, error) {
-	chatGUID, err := c.target(ctx, msg.Portal)
+	chatGUID, sms, err := c.target(ctx, msg.Portal)
 	if err != nil {
 		return nil, err
 	}
@@ -29,8 +29,11 @@ func (c *Client) HandleMatrixMessage(ctx context.Context, msg *bridgev2.MatrixMe
 	}
 	switch msg.Content.MsgType {
 	case event.MsgText, event.MsgNotice, event.MsgEmote:
-		return c.sendText(ctx, msg, chatGUID, replyGUID)
+		return c.sendText(ctx, msg, chatGUID, replyGUID, sms)
 	case event.MsgImage, event.MsgVideo, event.MsgAudio, event.MsgFile:
+		if sms {
+			return nil, errors.New("a chat with someone not on iMessage starts with a text")
+		}
 		guid, err := c.sendFile(ctx, msg, chatGUID, replyGUID)
 		if err != nil {
 			return nil, err
@@ -47,35 +50,41 @@ func (c *Client) HandleMatrixMessage(ctx context.Context, msg *bridgev2.MatrixMe
 
 // target is the chat a conversation's sends go to. A one-on-one conversation with no chat in
 // Messages starts one, at the address Beeper started it at or else its other side's, and sends go
-// to that address; see core.StartChat.
-func (c *Client) target(ctx context.Context, portal *bridgev2.Portal) (string, error) {
-	chat, err := c.core.Target(ctx, string(portal.ID))
+// to that address; sms says the first one starts its chat by SMS or RCS; see core.StartChat.
+func (c *Client) target(ctx context.Context, portal *bridgev2.Portal) (chat string, sms bool, err error) {
+	chat, err = c.core.Target(ctx, string(portal.ID))
 	if !errors.Is(err, core.ErrNoChat) || portal.RoomType != database.RoomTypeDM || portal.OtherUserID == "" {
-		return chat, err
+		return chat, false, err
 	}
 	meta, ok := portal.Metadata.(*PortalMetadata)
 	if !ok {
-		return "", fmt.Errorf("portal %s has metadata of type %T", portal.ID, portal.Metadata)
+		return "", false, fmt.Errorf("portal %s has metadata of type %T", portal.ID, portal.Metadata)
 	}
 	address := meta.StartAddress
 	if address == "" {
 		address = string(portal.OtherUserID)
 	}
-	err = c.core.StartChat(ctx, address)
-	zerolog.Ctx(ctx).Info().Str("event", "chat_start").Str("address", address).Err(err).
+	onIMessage, err := c.core.StartChat(ctx, address)
+	zerolog.Ctx(ctx).Info().Str("event", "chat_start").Str("address", address).Bool("imessage", onIMessage).Err(err).
 		Msg("Started a chat in Messages for a first message from Beeper")
-	return address, err
+	return address, !onIMessage, err
 }
 
 // sendText sends a Matrix text and leaves it pending until Messages' row for it comes back, which
 // gives the message its ID; see sends. A send Messages may have made anyway stays pending too, and
-// shows as possibly undelivered if no row turns up.
-func (c *Client) sendText(ctx context.Context, msg *bridgev2.MatrixMessage, chatGUID, replyGUID string) (*bridgev2.MatrixMessageResponse, error) {
+// shows as possibly undelivered if no row turns up. A first message by SMS or RCS, which Messages
+// saves under a GUID of its own, matches its row by chat and text.
+func (c *Client) sendText(ctx context.Context, msg *bridgev2.MatrixMessage, chatGUID, replyGUID string, sms bool) (*bridgev2.MatrixMessageResponse, error) {
 	guid := core.NewMessageGUID()
 	txn := networkid.TransactionID(guid)
 	msg.AddPendingToSave(&database.Message{SenderID: networkid.UserID(c.login.RemoteName)}, txn, nil)
 	c.sends.add(chatGUID, guid, msg.Content.Body, time.Now())
-	err := c.core.SendText(ctx, chatGUID, guid, msg.Content.Body, replyGUID)
+	var err error
+	if sms {
+		_, err = c.core.SendSMS(ctx, chatGUID, msg.Content.Body)
+	} else {
+		err = c.core.SendText(ctx, chatGUID, guid, msg.Content.Body, replyGUID)
+	}
 	if errors.Is(err, core.ErrMaybeSent) {
 		zerolog.Ctx(ctx).Warn().Err(err).Str("guid", guid).Msg("Messages may have sent a text from Beeper; waiting for its row")
 	} else if err != nil {
