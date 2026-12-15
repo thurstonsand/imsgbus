@@ -643,31 +643,20 @@ func (c *Client) GetUserInfo(_ context.Context, ghost *bridgev2.Ghost) (*bridgev
 	return userInfo(c.core, ghost), nil
 }
 
-// userInfo shows a ghost as its contact, with their photo and every address, or as its address
-// written out.
+// userInfo shows a ghost as its contact, with their photo and the one address that stands for
+// them, or as its address written out. Beeper shows a person by one email and one phone number,
+// picking among several by sort order and preferring the email, so it gets only that address.
 func userInfo(service *core.Service, ghost *bridgev2.Ghost) *bridgev2.UserInfo {
 	address := string(ghost.ID)
 	name := service.Name(address)
 	if name == address {
 		name = displayAddress(address)
 	}
-	addresses := []string{address}
-	if contact, ok := service.Contact(address); ok {
-		addresses = addresses[:0]
-		for _, h := range contact.Handles {
-			// A handle another contact also lists has a ghost of its own.
-			if service.Identity(h.Value) == address {
-				addresses = append(addresses, h.Value)
-			}
-		}
+	identifier := "tel:" + address
+	if strings.Contains(address, "@") {
+		identifier = "mailto:" + address
 	}
-	identifiers := make([]string, len(addresses))
-	for i, a := range addresses {
-		identifiers[i] = "tel:" + a
-		if strings.Contains(a, "@") {
-			identifiers[i] = "mailto:" + a
-		}
-	}
+	identifiers := []string{identifier}
 	info := &bridgev2.UserInfo{Name: &name, Identifiers: identifiers}
 	if photo := service.Photo(address); photo != nil {
 		sum := sha256.Sum256(photo)
