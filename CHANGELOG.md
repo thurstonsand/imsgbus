@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- The first message of a chat started from Beeper by SMS or RCS no longer shows twice in Beeper.
+
 ## [0.4.1] - 2026-12-15
 
 ### Added
