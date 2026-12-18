@@ -26,7 +26,7 @@ hk = "2.16.0"
 # does not know mise's `jactionlint` shorthand, so the backend is spelled out.
 "aqua:jdx/jactionlint" = "2.7.1"
 shellcheck = "0.12.0"
-biome = "2.6.10"
+biome = "2.6.11"
 
 [tasks.bootstrap]
 description = "Install git hooks"
