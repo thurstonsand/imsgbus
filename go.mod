@@ -9,10 +9,10 @@ require (
 	github.com/modelcontextprotocol/go-sdk v1.9.1
 	github.com/nyaruka/phonenumbers/v2 v2.1.1
 	github.com/rs/zerolog v1.35.1
-	go.mau.fi/util v0.11.1
+	go.mau.fi/util v0.12.0
 	golang.org/x/text v0.45.0
 	howett.net/plist v1.0.1
-	maunium.net/go/mautrix v0.33.0
+	maunium.net/go/mautrix v0.34.0
 )
 
 require (
@@ -23,7 +23,7 @@ require (
 	github.com/lib/pq v1.12.3 // indirect
 	github.com/mattn/go-colorable v0.1.16 // indirect
 	github.com/mattn/go-isatty v0.0.24 // indirect
-	github.com/petermattis/goid v0.0.0-20261202000921-637b57f4e54c // indirect
+	github.com/petermattis/goid v0.0.0-20261216001037-62aa10022a66 // indirect
 	github.com/rs/xid v1.6.0 // indirect
 	github.com/segmentio/asm v1.2.1 // indirect
 	github.com/segmentio/encoding v0.5.4 // indirect
@@ -33,10 +33,10 @@ require (
 	github.com/tidwall/pretty v1.3.1 // indirect
 	github.com/tidwall/sjson v1.2.12 // indirect
 	github.com/yosida95/uritemplate/v3 v3.0.2 // indirect
-	github.com/yuin/goldmark v1.8.7 // indirect
+	github.com/yuin/goldmark v1.8.8 // indirect
 	go.mau.fi/zeroconfig v0.2.0 // indirect
-	golang.org/x/crypto v0.61.0 // indirect
-	golang.org/x/exp v0.0.0-20261211212107-2c960c75c82f // indirect
+	golang.org/x/crypto v0.62.0 // indirect
+	golang.org/x/exp v0.0.0-20261214193729-c46b427933ef // indirect
 	golang.org/x/net v0.65.0 // indirect
 	golang.org/x/oauth2 v0.38.0 // indirect
 	golang.org/x/sync v0.25.0 // indirect
