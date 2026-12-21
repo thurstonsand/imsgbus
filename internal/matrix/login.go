@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 
+	"go.mau.fi/util/l10n"
 	"maunium.net/go/mautrix/bridgev2"
 	"maunium.net/go/mautrix/bridgev2/database"
 	"maunium.net/go/mautrix/bridgev2/networkid"
@@ -13,8 +14,8 @@ const loginFlowID = "messages"
 
 func (c *Connector) GetLoginFlows() []bridgev2.LoginFlow {
 	return []bridgev2.LoginFlow{{
-		Name:        "This Mac's Messages",
-		Description: "Bridge the Apple Account that Messages on this Mac is signed in to",
+		Name:        l10n.Unlocalized("This Mac's Messages"),
+		Description: l10n.Unlocalized("Bridge the Apple Account that Messages on this Mac is signed in to"),
 		ID:          loginFlowID,
 	}}
 }
@@ -53,7 +54,7 @@ func (l *login) Start(ctx context.Context) (*bridgev2.LoginStep, error) {
 	return &bridgev2.LoginStep{
 		Type:         bridgev2.LoginStepTypeComplete,
 		StepID:       "house.thurstons.imsgbus.complete",
-		Instructions: "Bridging " + account.Handle,
+		Instructions: l10n.Unlocalized("Bridging " + account.Handle),
 		CompleteParams: &bridgev2.LoginCompleteParams{
 			UserLoginID: userLogin.ID,
 			UserLogin:   userLogin,

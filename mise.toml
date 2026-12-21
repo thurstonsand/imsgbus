@@ -9,9 +9,8 @@ minimum_release_age = "3d"
 
 [env]
 HK_MISE = "1"
-# mautrix's end-to-bridge encryption defaults to libolm through cgo; goolm is its pure-Go
-# replacement, so every build, test and lint compiles with it. mattn/go-sqlite3 compiles FTS5, which
-# the search index needs, only under sqlite_fts5.
+# Keep mautrix on pure-Go olm. mattn/go-sqlite3 compiles FTS5, which the search index needs,
+# only under sqlite_fts5.
 GOFLAGS = "-tags=goolm,sqlite_fts5"
 
 [hooks]
