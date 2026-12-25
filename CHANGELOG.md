@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.4.4] - 2026-12-25
+
 ### Fixed
 
 - The Beeper bridge handles message statuses in order when Messages reports delivery immediately after a message is bridged, through the update to mautrix 0.34.0.
