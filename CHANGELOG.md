@@ -5,6 +5,7 @@
 ### Fixed
 
 - The Beeper bridge handles message statuses in order when Messages reports delivery immediately after a message is bridged, through the update to mautrix 0.34.0.
+- A typing indicator or send that imsg gives up waiting on no longer blocks every later message. imsg refuses all further changes until its child restarts, so imsgbus now stops it and restarts. A message imsg refused this way fails at once instead of showing as possibly sent.
 
 ## [0.4.3] - 2026-12-15
 

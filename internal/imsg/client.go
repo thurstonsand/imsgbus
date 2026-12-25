@@ -29,11 +29,15 @@ func (e *Error) Error() string {
 	return fmt.Sprintf("imsg: %s (%d): %s", e.Message, e.Code, e.Data)
 }
 
+// mutationLaneBlocked is imsg refusing a send, typing indicator or other change without trying it,
+// because an earlier one is still in flight; its retry_safe describes that earlier one.
+const mutationLaneBlocked = -32004
+
 // RetryUnsafe says whether err is imsg reporting that a send may have gone out, so sending it
 // again could send it twice.
 func RetryUnsafe(err error) bool {
 	rpcErr, ok := errors.AsType[*Error](err)
-	if !ok {
+	if !ok || rpcErr.Code == mutationLaneBlocked {
 		return false
 	}
 	var data struct {
@@ -43,6 +47,15 @@ func RetryUnsafe(err error) bool {
 		return false
 	}
 	return !*data.RetrySafe
+}
+
+// stillInFlight says whether imsg gave up waiting on a change it can't call off. imsg then refuses
+// every later change to any chat until its child restarts.
+func (e *Error) stillInFlight() bool {
+	var data struct {
+		Disposition string `json:"disposition"`
+	}
+	return json.Unmarshal(e.Data, &data) == nil && data.Disposition == "still_in_flight"
 }
 
 // maxInFlight keeps requests queued here rather than refused: imsg rpc answers "Server busy" to
@@ -185,6 +198,10 @@ func (c *Client) Call(ctx context.Context, method string, params, result any) (e
 		return ErrClosed
 	case r := <-reply:
 		if r.Error != nil {
+			if r.Error.stillInFlight() {
+				c.log.Error().Err(r.Error).Str("method", method).Msg("imsg blocks every later change until it restarts; stopping it")
+				_ = c.cmd.Process.Kill()
+			}
 			return r.Error
 		}
 		if result == nil {
