@@ -7,7 +7,7 @@ require (
 	github.com/google/uuid v1.6.0
 	github.com/mattn/go-sqlite3 v1.14.55
 	github.com/modelcontextprotocol/go-sdk v1.9.1
-	github.com/nyaruka/phonenumbers/v2 v2.1.2
+	github.com/nyaruka/phonenumbers/v2 v2.1.3
 	github.com/rs/zerolog v1.35.1
 	go.mau.fi/util v0.12.0
 	golang.org/x/text v0.45.0
