@@ -28,10 +28,3 @@ Run Go only through mise, which sets `GOFLAGS` to compile SQLite's FTS5: a plain
 ## Code style
 
 - Pass imsg the parameters it documents and nothing else: it rejects unknown ones.
-- A message GUID imsgbus creates is an uppercase UUID, as Messages writes them, passed to `send.tracked` as `attempt_id`. A text from Beeper stays pending under it as its transaction until the watch feed brings back Messages' row for it, matched by GUID or, when Messages saved it under a GUID of its own, by chat and text.
-
-## Changelog
-
-A user-facing change adds its entry under `## [Unreleased]` in `CHANGELOG.md`. Released sections are `## [X.Y.Z] - YYYY-MM-DD`, newest first; `mise run lint:changelog` enforces the format and that the latest release is `main.go`'s `Version`.
-
-Versions follow semantic versioning: a release with any new feature (an `Added` entry), a raised Node, OS, or other non-Pi floor, or anything breaking is at least minor, and breaking is major from 1.0 on. Users are assumed to run the latest Pi, so a raised Pi floor with no user-facing change is a patch. Patch also covers fixes and dependency updates.

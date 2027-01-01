@@ -111,7 +111,10 @@ run = "go run ."
 
 [tasks.release]
 description = "Release a reviewed [Unreleased] as X.Y.Z: commit, tag and push it"
-usage = 'arg "<version>" help="The version to release, as X.Y.Z"'
+usage = '''
+arg "<version>" help="The version to release, as X.Y.Z"
+after_help "Versions follow semantic versioning: a release with any new feature (an `Added` entry), a raised minimum imsg, macOS or other version, or anything breaking is at least minor, and breaking is major from 1.0 on. Patch covers fixes and dependency updates."
+'''
 run = 'scripts/release.sh "$usage_version"'
 
 [tasks.release-check]
