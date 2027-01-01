@@ -12,7 +12,7 @@ see @CONTEXT.md for domain definitions for this project.
 
 ## Tenets
 
-- imsg owns Messages: everything that reads or changes Messages goes through imsg, never chat.db writes or AppleScript of our own
+- imsg owns Messages: everything that reads or changes Messages goes through imsg, except read-only chat.db reads of what it doesn't report; never chat.db writes or AppleScript of our own
 - Pluggable frontends: core knows nothing about Matrix or MCP; each frontend adapts core to its protocol
 - Pluggable search: search sits behind a backend interface so FTS5 can be swapped for Spotlight or imsg's own search
 - Read receipts both ways are a hard requirement, not a nice-to-have
