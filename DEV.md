@@ -23,7 +23,7 @@ mise run release X.Y.Z  # Release [Unreleased] as X.Y.Z: commit, tag, push
 mise run clean          # Remove build artifacts
 ```
 
-`GOFLAGS=-tags=goolm,sqlite_fts5` is set in `mise.toml`, so builds use mautrix's pure-Go olm instead of libolm and compile SQLite's FTS5 for the search index. Builds need cgo for mattn/go-sqlite3, which mxmain imports, so CI and releases run on macOS.
+Run Go only through mise, which sets `GOFLAGS` to compile SQLite's FTS5: a plain `go build` succeeds without it, and the search index then fails to open.
 
 ## Code style
 
